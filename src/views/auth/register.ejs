@@ -1,0 +1,72 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .auth-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #0b131e; }
+    .auth-card { width: 100%; max-width: 420px; background: #111c2d; border: 1px solid #1f3147; border-radius: 14px; padding: 32px; color: #f1f5f9; }
+    .auth-header { text-align: center; margin-bottom: 24px; }
+    .auth-header .brand-icon { width: 48px; height: 48px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; background: #06b6d4; color: #0b131e; font-weight: bold; border-radius: 10px; font-size: 1.2rem; }
+    .auth-header h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .auth-header p { color: #94a3b8; font-size: 0.9rem; margin: 0; }
+    .auth-group { margin-bottom: 16px; }
+    .auth-group label { display: block; margin-bottom: 6px; font-size: 0.85rem; color: #cbd5e1; }
+    .auth-group input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #263b54; background: #0b131e; color: #f1f5f9; box-sizing: border-box; }
+    .auth-btn { width: 100%; padding: 11px; border: none; border-radius: 8px; background: #06b6d4; color: #0b131e; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .auth-btn:hover { background: #22d3ee; }
+    .auth-footer { text-align: center; margin-top: 18px; font-size: 0.85rem; color: #94a3b8; }
+    .auth-footer a { color: #22d3ee; text-decoration: none; }
+    .alert { padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; }
+    .alert.error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-icon">FD</div>
+        <h1>Criar Conta</h1>
+        <p>Cadastro de acesso ao sistema FDID</p>
+      </div>
+
+      <% const messages = flash(); %>
+      <% Object.keys(messages).forEach(type => { %>
+        <% if (messages[type].length > 0) { %>
+          <div class="alert <%= type %>">
+            <% messages[type].forEach(msg => { %>
+              <p style="margin: 2px 0;"><%= msg %></p>
+            <% }); %>
+          </div>
+        <% } %>
+      <% }); %>
+
+      <form action="/register" method="POST">
+        <div class="auth-group">
+          <label for="name">Nome Completo</label>
+          <input type="text" id="name" name="name" placeholder="Seu nome" required>
+        </div>
+
+        <div class="auth-group">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" name="email" placeholder="seu.email@mpce.mp.br" required>
+        </div>
+
+        <div class="auth-group">
+          <label for="password">Senha (mínimo 6 caracteres)</label>
+          <input type="password" id="password" name="password" minlength="6" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="auth-btn">Cadastrar</button>
+      </form>
+
+      <div class="auth-footer">
+        Já possui conta? <a href="/login">Faça login</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

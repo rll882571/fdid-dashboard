@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- BARRA LATERAL -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">FD</div>
+        <div class="brand-text">
+          <strong>FDID</strong>
+          <span>MPCE • Gestão</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <a href="#topo" class="nav-item active">📊 Dashboard</a>
+        <a href="#secao-graficos" class="nav-item">📈 Gráficos & Visitas</a>
+        <a href="#secao-tabela" class="nav-item">📁 Projetos & Edição</a>
+        <a href="#secao-vigencias" class="nav-item">⏳ Vigências</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <% if (user) { %>
+          <div style="margin-bottom: 12px; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid #1f3147;">
+            <div style="font-size: 0.85rem; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              👤 <%= user.name %>
+            </div>
+            <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+              Perfil: <strong style="color: #22d3ee;"><%= user.role_name %></strong>
+            </div>
+            <a href="/logout" style="display: block; margin-top: 8px; text-align: center; padding: 5px; border-radius: 6px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; text-decoration: none; font-size: 0.8rem; font-weight: 600;">
+              🚪 Sair
+            </a>
+          </div>
+        <% } %>
+
+        <div class="db-badge">
+          <span class="pulse-dot"></span>
+          <span>fdid_db ativo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="main-wrapper" id="topo">
+      <!-- FLASH MESSAGES -->
+      <% const messages = flash(); %>
+      <% Object.keys(messages).forEach(type => { %>
+        <% if (messages[type].length > 0) { %>
+          <div class="alert <%= type %>" style="padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; background: <%= type === 'error' ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)' %>; border: 1px solid <%= type === 'error' ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)' %>; color: <%= type === 'error' ? '#fca5a5' : '#6ee7b7' %>;">
+            <% messages[type].forEach(msg => { %>
+              <p style="margin: 2px 0;"><%= msg %></p>
+            <% }); %>
+          </div>
+        <% } %>
+      <% }); %>
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div>
+          <h1>FDID - Gestão e Monitoramento de Projetos</h1>
+          <p class="subtitle">Sincronizado em tempo real com <code>fdid_db.entidade_proponente</code></p>
+        </div>
+        <div class="topbar-actions">
+          <div class="search-box">
+            <input type="text" id="globalSearch" placeholder="Buscar projeto, entidade, PGA ou gestor...">
+          </div>
+          <div class="status-pill connected">
+            <span class="pulse-dot"></span>
+            Banco MySQL: Conectado
+          </div>
+        </div>
+      </header>
+
+      <!-- 4 CARDS DE RESUMO (KPIs) -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>Total de Projetos</span>
+            <span class="kpi-icon blue">📁</span>
+          </div>
+          <div class="kpi-value"><%= kpis.totalProjetos %></div>
+          <div class="kpi-meta">
+            <span class="dot cyan"></span> <%= kpis.qtdFormalizados %> Formalizados
+            <span class="dot amber" style="margin-left: 10px;"></span> <%= kpis.qtdAguardando %> Aguardando
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>Recursos Pagos (1ª Parcela)</span>
+            <span class="kpi-icon green">💰</span>
+          </div>
+          <div class="kpi-value">
+            <%= kpis.totalPago1.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+          </div>
+          <div class="kpi-meta">
+            <span class="badge-soft green"><%= kpis.qtdPagos1 %> Projetos Pagos</span>
+            <% if (kpis.totalPago2 > 0) { %>
+              <span class="badge-soft cyan">2ª Parc: <%= kpis.totalPago2.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></span>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>Visitas Técnicas Realizadas</span>
+            <span class="kpi-icon cyan">📋</span>
+          </div>
+          <div class="kpi-value"><%= kpis.totalVisitasRealizadas %> Visitas</div>
+          <div class="kpi-meta">
+            <span>Registradas em campo pelos gestores</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span>Próximas Visitas Agendadas</span>
+            <span class="kpi-icon amber">📅</span>
+          </div>
+          <div class="kpi-value"><%= kpis.qtdVisitasAgendadas %> Agendadas</div>
+          <div class="kpi-meta">
+            <span>Monitoramento automático de agenda</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO CENTRAL: GRÁFICOS + TIMELINE ANIMADA DE PRÓXIMAS VISITAS -->
+      <section class="middle-grid" id="secao-graficos">
+        <!-- PAINEL DE GRÁFICOS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Análise Gráfica & Financeira</h2>
+              <p>Distribuição de formalização e repasses por gestor</p>
+            </div>
+          </div>
+          <div class="charts-container">
+            <div class="chart-box">
+              <h3>Status dos Projetos</h3>
+              <div class="canvas-wrapper">
+                <canvas id="statusChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-box">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="margin: 0;">Projetos por Município (CE)</h3>
+                <button type="button" onclick="resetarZoomCeara()" style="background: rgba(6,182,212,0.15); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); border-radius: 6px; padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">
+                  🎯 Centralizar CE
+                </button>
+              </div>
+              <div class="canvas-wrapper" style="position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #1f3147;">
+                <div id="cearaMap" style="width: 100%; height: 100%; min-height: 220px; background: #0b1320;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAINEL INTERATIVO ANIMADO: PRÓXIMAS VISITAS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Próximas Visitas & Agenda Dinâmica</h2>
+              <p>Rotação automática das próximas visitas agendadas</p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <% if (user && user.role_name === 'admin') { %>
+                <button type="button" class="btn-primary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="abrirModalAgendamento()">
+                  + Agendar
+                </button>
+              <% } %>
+              <button type="button" class="btn-icon" id="toggleTickerBtn" title="Pausar/Retomar animação">⏯️</button>
+            </div>
+          </div>
+
+          <div class="live-ticker" id="visitasTicker">
+            <% if (proximasVisitas.length === 0) { %>
+              <div class="empty-alert">
+                <span>🗓️ Nenhuma visita futura agendada no momento.</span>
+                <small>Clique em <strong>+ Agendar</strong> acima ou na coluna "Próx. Visita" da tabela para marcar uma visita.</small>
+              </div>
+            <% } else { %>
+              <% proximasVisitas.forEach((v, idx) => { %>
+                <div class="ticker-item <%= idx === 0 ? 'active' : '' %>" data-index="<%= idx %>">
+                  <div class="ticker-indicator"></div>
+                  <div class="ticker-content">
+                    <div class="ticker-top">
+                      <strong><%= v.visitas_agendadas_br %> — <%= v.nome_projeto %></strong>
+                      <div style="display: flex; gap: 6px; align-items: center;">
+                        <span class="countdown-badge <%= v.dias_para_visita <= 7 ? 'urgent' : '' %>">
+                          <%= v.dias_para_visita === 0 ? 'Hoje!' : `Em ${v.dias_para_visita} dia(s)` %>
+                        </span>
+                        <% if (user && user.role_name === 'admin') { %>
+                          <button type="button" class="btn-icon" title="Marcar visita como realizada" onclick="concluirVisitaRapida(<%= v.id %>, '<%= (v.nome_projeto || '').replace(/'/g, '') %>')">✅</button>
+                          <button type="button" class="btn-icon" title="Excluir agendamento" onclick="excluirVisitaRapida(<%= v.id %>, '<%= (v.nome_projeto || '').replace(/'/g, '') %>')">🗑️</button>
+                        <% } %>
+                      </div>
+                    </div>
+                    <span class="ticker-sub">Gestor: <strong><%= v.gestor || 'Não definido' %></strong> • Entidade: <%= v.prop_entidade %></span>
+                  </div>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO INFERIOR: TABELA EDITÁVEL EM TEMPO REAL + ALERTA DE VIGÊNCIAS -->
+      <section class="bottom-grid" id="secao-tabela">
+        <!-- TABELA INTERATIVA -->
+        <div class="panel table-panel">
+          <div class="panel-header wrap">
+            <div class="filters-bar">
+              <select id="statusFilter" class="select-dark">
+                <option value="todos">Status: Todos (<%= projetos.length %>)</option>
+                <optgroup label="Fase 1 • Convocação & Formalização">
+                  <option value="Aguardando Convocação">Aguardando Convocação</option>
+                  <option value="Convocado">Convocado</option>
+                  <option value="Aguardando Formalização">Aguardando Formalização</option>
+                  <option value="Formalizado">Formalizado</option>
+                </optgroup>
+                <optgroup label="Fase 2 • Execução & Contas">
+                  <option value="Em Execução (1ª Parcela)">Em Execução (1ª Parcela)</option>
+                  <option value="Prestação de Contas (1ª Parcela)">Prestação de Contas (1ª Parcela)</option>
+                  <option value="Em Execução (2ª Parcela)">Em Execução (2ª Parcela)</option>
+                  <option value="Prestação de Contas Final">Prestação de Contas Final</option>
+                </optgroup>
+                <optgroup label="Fase 3 • Desfecho Final">
+                  <option value="Prestação Aprovada">Prestação Aprovada</option>
+                  <option value="Prestação Aprovada com Ressalvas">Aprovada com Ressalvas</option>
+                  <option value="Prestação Reprovada">Prestação Reprovada</option>
+                </optgroup>
+              </select>
+
+              <select id="parcelasFilter" class="select-dark">
+                <option value="todas">Parcelas: Todas</option>
+                <option value="primeira">1ª Parcela Paga</option>
+                <option value="segunda">2ª Parcela Paga</option>
+                <option value="ambas">1ª e 2ª Pagas</option>
+                <option value="nenhuma">Nenhuma Paga</option>
+              </select>
+
+              <select id="gestorFilter" class="select-dark">
+                <option value="todos">Todos os Gestores</option>
+                <% porGestor.forEach(g => { %>
+                  <option value="<%= g.gestor %>"><%= g.gestor %> (<%= g.qtdProjetos %>)</option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table id="projetosTable">
+              <thead>
+                <tr>
+                  <th>Projeto / Entidade</th>
+                  <th>Status</th>
+                  <th>Valor do Projeto</th>
+                  <th>Vigência</th>
+                  <th>1ª Parcela</th>
+                  <th>2ª Parcela</th>
+                  <th>Visitas</th>
+                  <th style="text-align: center;">Visualizar</th>
+                  <% if (user && user.role_name === 'admin') { %>
+                    <th>Ação</th>
+                  <% } %>
+                </tr>
+              </thead>
+              <tbody>
+                <% projetos.forEach(p => { 
+                  let statusAtual = (p.status && p.status.trim() !== '' && p.status !== 'Aguardando') 
+                    ? p.status.trim() 
+                    : (p.data_vigencia_iso ? 'Formalizado' : 'Aguardando Convocação');
+
+                  let pillClass = 'muted';
+                  if (statusAtual === 'Aguardando Convocação' || statusAtual === 'Convocado') pillClass = 'blue';
+                  else if (statusAtual === 'Aguardando Formalização') pillClass = 'warning';
+                  else if (statusAtual === 'Formalizado') pillClass = 'purple';
+                  else if (statusAtual.startsWith('Em Execução')) pillClass = 'teal';
+                  else if (statusAtual.startsWith('Prestação de Contas') || statusAtual === 'Prestação Aprovada com Ressalvas') pillClass = 'warning';
+                  else if (statusAtual === 'Prestação Aprovada') pillClass = 'success';
+                  else if (statusAtual === 'Prestação Reprovada') pillClass = 'danger';
+
+                  const pagou1 = p.primeira_parcela_paga === 'Sim';
+                  const pagou2 = p.segunda_parcela_paga === 'Sim';
+                  let statusParcelas = 'nenhuma';
+                  if (pagou1 && pagou2) statusParcelas = 'ambas';
+                  else if (pagou1) statusParcelas = 'primeira';
+                  else if (pagou2) statusParcelas = 'segunda';
+                %>
+                  <tr 
+                    data-status="<%= statusAtual %>"
+                    data-parcelas="<%= statusParcelas %>"
+                    data-gestor="<%= (p.gestor && p.gestor.trim() !== '') ? p.gestor.trim() : 'Sem Gestor' %>"
+                    data-search="<%= `${p.id} ${p.nome_projeto} ${p.prop_entidade} ${statusAtual} ${p.gestor || ''} ${p.numero_processo || ''}`.toLowerCase() %>"
+                  >
+                    <td>
+                      <div class="proj-title"><%= p.nome_projeto || '(Sem título)' %></div>
+                      <div class="proj-sub"><%= p.prop_entidade %> • PGA: <%= p.numero_processo || 'N/I' %></div>
+                    </td>
+                    <td>
+                      <span class="pill <%= pillClass %>"><%= statusAtual %></span>
+                    </td>
+                    <td>
+                      <% if (Number(p.valor_total_projeto) > 0) { %>
+                        <span class="pill info">
+                          <%= Number(p.valor_total_projeto).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                        </span>
+                      <% } else { %>
+                        <span class="pill muted">Não informado</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (p.data_vigencia_br) { %>
+                        <span class="pill <%= p.dias_para_vencer <= 45 ? 'danger' : (p.dias_para_vencer <= 120 ? 'warning' : 'info') %>">
+                          <%= p.data_vigencia_br %>
+                        </span>
+                      <% } else { %>
+                        <span class="pill muted">Aguardando</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (p.primeira_parcela_paga === 'Sim') { %>
+                        <span class="pill success">
+                          <%= Number(p.valor_primeira_parcela).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                        </span>
+                      <% } else { %>
+                        <span class="pill muted">Não paga</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (p.segunda_parcela_paga === 'Sim') { %>
+                        <span class="pill success">
+                          <%= Number(p.valor_segunda_parcela).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %>
+                        </span>
+                      <% } else { %>
+                        <span class="pill muted">Não paga</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <div class="visita-info">
+                        <strong><%= p.quantidade_visitas %>x</strong>
+                        <small><%= p.data_visitas || 'Nenhuma' %></small>
+                      </div>
+                    </td>
+                    <td style="text-align: center;">
+                      <button
+                          type="button"
+                          class="btn-icon btn-view-projeto"
+                          data-projeto-id="<%= p.id %>"
+                          title="Visualizar documentos do projeto"
+                          onclick="window.location.href='/projetos/<%= p.id %>'"
+                          style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; color: #334155;"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                          </svg>
+                        </button>
+                    </td>
+                    <% if (user && user.role_name === 'admin') { %>
+                      <td>
+                        <button 
+                          type="button" 
+                          class="btn-edit"
+                          data-projeto='<%- JSON.stringify(p) %>'
+                          onclick="abrirModalEdicao(this)"
+                        >
+                          ✏️ Editar
+                        </button>
+                      </td>
+                    <% } %>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ALERTA DE VIGÊNCIAS PRÓXIMAS DO VENCIMENTO -->
+        <div class="panel" id="secao-vigencias">
+          <div class="panel-header">
+            <div>
+              <h2>Vigências em Alerta</h2>
+              <p>Vencimento nos próximos 60 dias</p>
+            </div>
+          </div>
+
+          <div class="vigencias-list">
+            <% if (vigenciasAlerta.length === 0) { %>
+              <div class="empty-alert">
+                <span>✅ Nenhuma vigência vencendo nos próximos 60 dias.</span>
+              </div>
+            <% } else { %>
+              <% vigenciasAlerta.forEach(v => { %>
+                <div class="vigencia-card <%= v.dias_para_vencer <= 45 ? 'critical' : 'warning' %>">
+                  <div class="vigencia-dot"></div>
+                  <div class="vigencia-body">
+                    <strong><%= v.nome_projeto %></strong>
+                    <span>Vence em <b><%= v.data_vigencia_br %></b> (<%= v.dias_para_vencer < 0 ? 'Vencido!' : `${v.dias_para_vencer} dias` %>)</span>
+                    <small>Gestor: <%= v.gestor || 'N/I' %></small>
+                  </div>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL DE EDIÇÃO DIRETA NO MYSQL -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Editar Projeto</h3>
+          <p id="modalSubtitle">As alterações serão salvas diretamente em <code>fdid_db.entidade_proponente</code></p>
+        </div>
+        <button type="button" class="close-modal" onclick="fecharModalEdicao()">✕</button>
+      </div>
+
+      <form id="editForm">
+        <input type="hidden" id="edit_id">
+
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="edit_status">Status do Projeto (Fluxo FDID)</label>
+            <select id="edit_status" name="status">
+              <option value="Aguardando Convocação">1. Aguardando Convocação</option>
+              <option value="Convocado">2. Convocado</option>
+              <option value="Aguardando Formalização">3. Aguardando Formalização</option>
+              <option value="Formalizado">4. Formalizado</option>
+              <option value="Em Execução (1ª Parcela)">5. Em Execução (1ª Parcela)</option>
+              <option value="Prestação de Contas (1ª Parcela)">6. Prestação de Contas (1ª Parcela)</option>
+              <option value="Em Execução (2ª Parcela)">7. Em Execução (2ª Parcela)</option>
+              <option value="Prestação de Contas Final">8. Prestação de Contas Final</option>
+              <option value="Prestação Aprovada">9A. Prestação Aprovada</option>
+              <option value="Prestação Aprovada com Ressalvas">9B. Prestação Aprovada com Ressalvas</option>
+              <option value="Prestação Reprovada">9C. Prestação Reprovada</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit_gestor">Gestor Responsável</label>
+            <input type="text" id="edit_gestor" placeholder="Ex.: Dina Colares, Lucas, Nayra...">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_numero_processo">Número do Processo (PGA)</label>
+            <input type="text" id="edit_numero_processo" placeholder="Ex.: 09.2024.000...">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_valor_total_projeto">Valor do Projeto (R\$)</label>
+            <input type="number" step="0.01" id="edit_valor_total_projeto" placeholder="0.00">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_data_vigencia">Data de Vigência</label>
+            <input type="date" id="edit_data_vigencia">
+          </div>
+
+          <div class="form-group full">
+            <label for="edit_visitas_agendadas">Próxima Visita Agendada</label>
+            <input type="date" id="edit_visitas_agendadas">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_primeira_parcela_paga">1ª Parcela Paga?</label>
+            <select id="edit_primeira_parcela_paga">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit_valor_primeira_parcela">Valor 1ª Parcela (R\$)</label>
+            <input type="number" step="0.01" id="edit_valor_primeira_parcela">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_segunda_parcela_paga">2ª Parcela Paga?</label>
+            <select id="edit_segunda_parcela_paga">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit_valor_segunda_parcela">Valor 2ª Parcela (R\$)</label>
+            <input type="number" step="0.01" id="edit_valor_segunda_parcela">
+          </div>
+
+          <div class="form-group">
+            <label for="edit_visita_realizada">Visita Realizada?</label>
+            <select id="edit_visita_realizada">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit_quantidade_visitas">Quantidade de Visitas</label>
+            <input type="number" min="0" id="edit_quantidade_visitas">
+          </div>
+
+          <div class="form-group full">
+            <label for="edit_data_visitas">Datas das Visitas Realizadas</label>
+            <input type="text" id="edit_data_visitas" placeholder="Ex.: 10/04/2026, 16/09/2026">
+          </div>
+
+          <div class="form-group full">
+            <label for="edit_visita_realizada_por">Visita Realizada Por</label>
+            <input type="text" id="edit_visita_realizada_por" placeholder="Ex.: Dina Colares e equipe">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="fecharModalEdicao()">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSalvarMysql">💾 Salvar no MySQL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RÁPIDO: AGENDAR VISITA -->
+  <div class="modal-backdrop" id="agendaModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <div>
+          <h3>📅 Agendar Visita Técnica</h3>
+          <p>Gravação imediata em <code>fdid_db.entidade_proponente</code></p>
+        </div>
+        <button type="button" class="close-modal" onclick="fecharModalAgendamento()">✕</button>
+      </div>
+
+      <form id="agendaForm">
+        <div class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="form-group full">
+            <label for="agenda_projeto_id">Selecione o Projeto</label>
+            <select id="agenda_projeto_id" required>
+              <option value="">-- Escolha um projeto --</option>
+              <% projetos.forEach(p => { %>
+                <option value="<%= p.id %>">#<%= p.id %> — <%= p.nome_projeto %> (<%= p.gestor || 'Sem gestor' %>)</option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label for="agenda_data_visita">Data da Visita</label>
+            <input type="date" id="agenda_data_visita" required>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="fecharModalAgendamento()">Cancelar</button>
+          <button type="submit" class="btn-primary">💾 Confirmar Agendamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DADOS DO BACK-END PARA OS GRÁFICOS E MAPA -->
+  <script>
+    window.FDID_DATA = {
+      kpis: <%- JSON.stringify(kpis) %>,
+      porGestor: <%- JSON.stringify(porGestor) %>,
+      projetosMapa: <%- JSON.stringify(projetos.map(p => ({
+        id: p.id,
+        nome_projeto: p.nome_projeto,
+        prop_entidade: p.prop_entidade,
+        prop_cidade: p.prop_cidade,
+        gestor: p.gestor,
+        formalizado: Boolean(p.data_vigencia_iso),
+        valor_total_projeto: Number(p.valor_total_projeto || 0)
+      }))) %>
+    };
+  </script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

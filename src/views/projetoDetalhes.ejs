@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .docs-header-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn-voltar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.15s ease;
+    }
+
+    .btn-voltar:hover {
+      background: #f8fafc;
+      border-color: #8c1622;
+      color: #8c1622;
+    }
+
+    .docs-project-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #7f1d1d;
+      line-height: 1.25;
+    }
+
+    .docs-workspace {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      height: calc(100vh - 145px);
+      min-height: 540px;
+    }
+
+    @media (max-width: 960px) {
+      .docs-workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .pdf-viewer-panel {
+        height: 75vh;
+      }
+    }
+
+    .docs-list-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .docs-list-panel h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .docs-items-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .doc-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+
+    .doc-item-row:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .doc-item-row.active {
+      background: #ecfdf5;
+      border-color: #15803d;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .doc-item-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .doc-pdf-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+
+    .doc-item-row.active .doc-pdf-badge {
+      background: #15803d;
+      color: #ffffff;
+    }
+
+    .doc-item-title {
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-item-meta {
+      display: block;
+      font-size: 0.72rem;
+      color: #64748b;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .btn-del-doc {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .btn-del-doc:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .btn-anexar-doc {
+      margin-top: 14px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px dashed #8c1622;
+      color: #8c1622;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-anexar-doc:hover {
+      background: #8c1622;
+      color: #ffffff;
+      border-style: solid;
+    }
+
+    .pdf-viewer-panel {
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .pdf-viewer-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #525659;
+    }
+
+    .pdf-empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      color: #475569;
+      background: #f8fafc;
+    }
+
+    .despesas-card {
+      margin-top: 24px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .despesas-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .despesas-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #6b141a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      padding: 7px 14px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+
+    .despesas-wrap {
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+    }
+
+    .tabela-despesas {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      color: #1e293b;
+    }
+
+    .tabela-despesas thead th {
+      background: #5c1016;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 10px 12px;
+      border: 1px solid #7f1d1d;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .tabela-despesas thead tr.sub-cabecalho th {
+      background: #6b141a;
+      padding: 8px 12px;
+      font-size: 0.83rem;
+    }
+
+    .tabela-despesas tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .tabela-despesas tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    .tabela-despesas tbody tr:hover {
+      background: #fef2f2;
+    }
+
+    .tabela-despesas tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #5c1016;
+      padding: 10px 12px;
+      border-top: 2px solid #6b141a;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .td-centro { text-align: center; }
+    .td-valor { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .planos-tabs-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      margin-bottom: -1px;
+      flex-wrap: wrap;
+    }
+
+    .plano-tab-btn {
+      padding: 9px 16px;
+      border: 1px solid #cbd5e1;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .plano-tab-btn:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .plano-tab-btn.active {
+      background: #5c1016;
+      border-color: #5c1016;
+      color: #ffffff;
+    }
+
+    .plano-add-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid #cbd5e1;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: #f1f5f9;
+      color: #5c1016;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .plano-add-btn:hover {
+      background: #6b141a;
+      border-color: #6b141a;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- BARRA LATERAL (MESMA PALETA DO DASHBOARD) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">FD</div>
+        <div class="brand-text">
+          <strong>FDID</strong>
+          <span>MPCE • Gestão</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <a href="/#topo" class="nav-item">📊 Dashboard</a>
+        <a href="/#secao-graficos" class="nav-item">📈 Gráficos & Visitas</a>
+        <a href="/#secao-tabela" class="nav-item active">📁 Projetos & Edição</a>
+        <a href="/#secao-vigencias" class="nav-item">⏳ Vigências</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <% if (user) { %>
+          <div style="margin-bottom: 12px; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid #1f3147;">
+            <div style="font-size: 0.85rem; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              👤 <%= user.name %>
+            </div>
+            <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+              Perfil: <strong style="color: #22d3ee;"><%= user.role_name %></strong>
+            </div>
+            <a href="/logout" style="display: block; margin-top: 8px; text-align: center; padding: 5px; border-radius: 6px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; text-decoration: none; font-size: 0.8rem; font-weight: 600;">
+              🚪 Sair
+            </a>
+          </div>
+        <% } %>
+
+        <div class="db-badge">
+          <span class="pulse-dot"></span>
+          <span>fdid_db ativo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-wrapper">
+      <!-- FLASH MESSAGES -->
+      <% const messages = flash(); %>
+      <% Object.keys(messages).forEach(type => { %>
+        <% if (messages[type].length > 0) { %>
+          <div class="alert <%= type %>" style="padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 0.9rem; background: <%= type === 'error' ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)' %>; border: 1px solid <%= type === 'error' ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)' %>; color: <%= type === 'error' ? '#991b1b' : '#065f46' %>;">
+            <% messages[type].forEach(msg => { %>
+              <p style="margin: 2px 0;"><%= msg %></p>
+            <% }); %>
+          </div>
+        <% } %>
+      <% }); %>
+
+      <!-- CABEÇALHO SIMPLES -->
+      <div class="docs-header-bar">
+        <a href="/#secao-tabela" class="btn-voltar">← Voltar</a>
+        <h1 class="docs-project-title">
+          <%= projeto.nome_projeto || projeto.prop_entidade %>
+          <% if (projeto.numero_processo) { %>
+            • PGA: <%= projeto.numero_processo %>
+          <% } %>
+        </h1>
+      </div>
+
+      <!-- WORKSPACE DIVIDIDO: LISTA À ESQUERDA + PDF À DIREITA -->
+      <div class="docs-workspace">
+        <!-- COLUNA ESQUERDA: DOCUMENTOS DO PROJETO -->
+        <div class="docs-list-panel">
+          <div style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
+            <h2>Documentos do Projeto</h2>
+
+            <div class="docs-items-scroll" id="listaDocumentos">
+              <% if (documentos.length === 0) { %>
+                <div style="padding: 20px 12px; text-align: center; color: #64748b; font-size: 0.86rem; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1;">
+                  Nenhum documento anexado a este projeto ainda.
+                </div>
+              <% } else { %>
+                <% documentos.forEach((doc, idx) => { 
+                  const mb = doc.tamanho_bytes ? (doc.tamanho_bytes / (1024 * 1024)).toFixed(1) + ' MB' : '';
+                %>
+                  <div
+                    class="doc-item-row <%= idx === 0 ? 'active' : '' %>"
+                    data-doc-id="<%= doc.id %>"
+                    onclick="selecionarDocumento(this, '<%= doc.id %>')"
+                  >
+                    <div class="doc-item-info">
+                      <span class="doc-pdf-badge">PDF</span>
+                      <div style="overflow: hidden;">
+                        <div class="doc-item-title" title="<%= doc.titulo %>"><%= doc.titulo %></div>
+                        <span class="doc-item-meta"><%= doc.criado_em_br %><%= mb ? ` • ${mb}` : '' %></span>
+                      </div>
+                    </div>
+
+                    <% if (user && user.role_name === 'admin') { %>
+                      <button
+                        type="button"
+                        class="btn-del-doc"
+                        title="Excluir documento"
+                        onclick="event.stopPropagation(); excluirDocumento('<%= doc.id %>', '<%= doc.titulo.replace(/'/g, '') %>')"
+                      >
+                        🗑️
+                      </button>
+                    <% } %>
+                  </div>
+                <% }) %>
+              <% } %>
+            </div>
+          </div>
+
+          <% if (user && user.role_name === 'admin') { %>
+            <button type="button" class="btn-anexar-doc" onclick="abrirModalUpload()">
+              + Anexar Documento
+            </button>
+          <% } %>
+        </div>
+
+        <!-- COLUNA DIREITA: VISUALIZADOR DO PDF -->
+        <div class="pdf-viewer-panel">
+          <% if (documentos.length > 0) { %>
+            <iframe
+              id="pdfViewerFrame"
+              class="pdf-viewer-frame"
+              src="/documentos/<%= documentos[0].id %>/ver"
+              title="Visualizador de Documento PDF"
+            ></iframe>
+          <% } else { %>
+            <div class="pdf-empty-state">
+              <div style="font-size: 2.5rem; margin-bottom: 10px;">📄</div>
+              <strong style="font-size: 1.05rem; color: #1e293b;">Nenhum PDF selecionado</strong>
+              <p style="margin-top: 6px; font-size: 0.88rem; max-width: 360px;">
+                Clique em <strong>+ Anexar Documento</strong> à esquerda para enviar um PDF (suporta arquivos grandes de 1.000+ páginas) e visualizá-lo aqui.
+              </p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- DETALHAMENTO DAS DESPESAS COM ABAS DE PLANOS E CRUD -->
+      <% 
+        const listaDespesas = typeof despesas !== 'undefined' ? despesas : [];
+        const planosMap = {};
+        listaDespesas.forEach(d => {
+          const num = Number(d.numero_plano || 1);
+          if (!planosMap[num]) planosMap[num] = [];
+          planosMap[num].push(d);
+        });
+        const numerosPlanos = Object.keys(planosMap).map(Number).sort((a, b) => a - b);
+        if (numerosPlanos.length === 0) numerosPlanos.push(1);
+        const ultimoPlanoNum = numerosPlanos[numerosPlanos.length - 1];
+        const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const isAdmin = user && user.role_name === 'admin';
+      %>
+
+      <section class="despesas-card" id="secao-despesas">
+        <div class="despesas-topo">
+          <span class="despesas-pill">☷ DETALHAMENTO DAS DESPESAS</span>
+
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <span id="contadorItensPlano" style="font-size: 0.85rem; color: #64748b;">
+              <%= (planosMap[ultimoPlanoNum] || []).length %> item(ns) no plano
+            </span>
+
+            <% if (isAdmin) { %>
+              <button
+                type="button"
+                onclick="abrirModalNovaDespesa()"
+                style="padding: 7px 14px; border-radius: 8px; border: 1px solid #6b141a; background: #6b141a; color: #ffffff; font-weight: 600; font-size: 0.83rem; cursor: pointer;"
+              >
+                + Adicionar Despesa
+              </button>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- QUADRADINHOS DOS PLANOS + BOTÃO '+' -->
+        <div class="planos-tabs-bar">
+          <% numerosPlanos.forEach(num => { %>
+            <button
+              type="button"
+              class="plano-tab-btn <%= num === ultimoPlanoNum ? 'active' : '' %>"
+              data-plano-btn="<%= num %>"
+              onclick="selecionarPlanoTrabalho(<%= num %>)"
+            >
+              Plano de Trabalho <%= num %>
+            </button>
+          <% }) %>
+
+          <% if (isAdmin) { %>
+            <form
+              action="/projetos/<%= projeto.id %>/planos/clonar"
+              method="POST"
+              style="margin: 0; display: inline;"
+              onsubmit="return confirm('Criar Plano de Trabalho <%= ultimoPlanoNum + 1 %> copiando os itens do Plano de Trabalho <%= ultimoPlanoNum %>?');"
+            >
+              <button
+                type="submit"
+                class="plano-add-btn"
+                title="Criar novo Plano de Trabalho copiado do último"
+              >
+                +
+              </button>
+            </form>
+          <% } %>
+        </div>
+
+        <% if (listaDespesas.length === 0) { %>
+          <div style="padding: 24px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 0 10px 10px 10px; border: 1px solid #cbd5e1;">
+            Nenhum item de despesa cadastrado para este projeto. Clique em <strong>+ Adicionar Despesa</strong> acima para inserir o primeiro item.
+          </div>
+        <% } else { %>
+          <% numerosPlanos.forEach(num => { 
+            const itensPlano = planosMap[num] || [];
+            const somaTotal = itensPlano.reduce((acc, d) => acc + Number(d.valor_total || 0), 0);
+            const somaConcedente = itensPlano.reduce((acc, d) => acc + Number(d.valor_concedente || 0), 0);
+            const somaProponente = itensPlano.reduce((acc, d) => acc + Number(d.valor_proponente || 0), 0);
+          %>
+            <div
+              class="despesas-wrap plano-painel"
+              data-plano-painel="<%= num %>"
+              data-qtd-itens="<%= itensPlano.length %>"
+              style="border-radius: 0 10px 10px 10px; display: <%= num === ultimoPlanoNum ? 'block' : 'none' %>;"
+            >
+              <table class="tabela-despesas">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width: 110px;">Código</th>
+                    <th rowspan="2">Descrição / Especificação</th>
+                    <th colspan="2">Indicador Físico</th>
+                    <th colspan="3">Indicador Financeiro (R$ 1,00)</th>
+                    <% if (isAdmin) { %>
+                      <th rowspan="2" style="width: 82px;">Ações</th>
+                    <% } %>
+                  </tr>
+                  <tr class="sub-cabecalho">
+                    <th style="width: 85px;">Unidade</th>
+                    <th style="width: 85px;">Quantidade</th>
+                    <th style="width: 115px;">Total</th>
+                    <th style="width: 115px;">Concedente</th>
+                    <th style="width: 115px;">Proponente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% itensPlano.forEach(d => { %>
+                    <tr>
+                      <td class="td-centro"><%= d.codigo_despesa || '-' %></td>
+                      <td><%= d.especificacao %></td>
+                      <td class="td-centro"><%= d.unidade || '-' %></td>
+                      <td class="td-centro"><%= d.quantidade %></td>
+                      <td class="td-valor"><%= fmt(d.valor_total) %></td>
+                      <td class="td-valor"><%= fmt(d.valor_concedente) %></td>
+                      <td class="td-valor"><%= Number(d.valor_proponente) > 0 ? fmt(d.valor_proponente) : '' %></td>
+                      <% if (isAdmin) { %>
+                        <td class="td-centro" style="white-space: nowrap;">
+                          <button
+                            type="button"
+                            title="Editar item"
+                            style="background: transparent; border: none; cursor: pointer; font-size: 0.95rem; padding: 3px 5px;"
+                            data-id="<%= d.id %>"
+                            data-plano="<%= num %>"
+                            data-codigo="<%= d.codigo_despesa || '' %>"
+                            data-especificacao="<%= d.especificacao || '' %>"
+                            data-unidade="<%= d.unidade || '' %>"
+                            data-quantidade="<%= d.quantidade || 0 %>"
+                            data-concedente="<%= Number(d.valor_concedente || 0).toFixed(2) %>"
+                            data-proponente="<%= Number(d.valor_proponente || 0).toFixed(2) %>"
+                            onclick="abrirModalEditarDespesa(this)"
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            type="button"
+                            title="Excluir item"
+                            style="background: transparent; border: none; cursor: pointer; font-size: 0.95rem; padding: 3px 5px;"
+                            onclick="excluirDespesaPlano('<%= d.id %>', <%= num %>)"
+                          >
+                            🗑️
+                          </button>
+                        </td>
+                      <% } %>
+                    </tr>
+                  <% }) %>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="4" class="td-valor">TOTAL GERAL (R$)</td>
+                    <td class="td-valor"><%= fmt(somaTotal) %></td>
+                    <td class="td-valor"><%= fmt(somaConcedente) %></td>
+                    <td class="td-valor"><%= somaProponente > 0 ? fmt(somaProponente) : '0,00' %></td>
+                    <% if (isAdmin) { %>
+                      <td></td>
+                    <% } %>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          <% }) %>
+        <% } %>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL DE UPLOAD DE PDF -->
+  <% if (user && user.role_name === 'admin') { %>
+    <div class="modal-backdrop" id="uploadModal">
+      <div class="modal-card" style="max-width: 480px;">
+        <div class="modal-header">
+          <div>
+            <h3>📎 Anexar Documento PDF</h3>
+            <p>O arquivo será salvo no servidor e vinculado a este projeto</p>
+          </div>
+          <button type="button" class="close-modal" onclick="fecharModalUpload()">✕</button>
+        </div>
+
+        <form id="uploadDocForm" action="/projetos/<%= projeto.id %>/documentos" method="POST" enctype="multipart/form-data">
+          <div class="form-grid" style="grid-template-columns: 1fr;">
+            <div class="form-group full">
+              <label for="doc_titulo">Nome do Documento (opcional)</label>
+              <input type="text" id="doc_titulo" name="titulo" placeholder="Ex.: Plano de Trabalho, Termo de Fomento, Aditamento 01...">
+            </div>
+
+            <div class="form-group full">
+              <label for="arquivo_pdf">Arquivo PDF (até 300 MB)</label>
+              <input type="file" id="arquivo_pdf" name="arquivo_pdf" accept="application/pdf,.pdf" required>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" onclick="fecharModalUpload()">Cancelar</button>
+            <button type="submit" class="btn-primary" id="btnEnviarPdf">⬆️ Enviar PDF</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL DE ADICIONAR / EDITAR ITEM DE DESPESA -->
+    <div class="modal-backdrop" id="despesaModal">
+      <div class="modal-card" style="max-width: 560px;">
+        <div class="modal-header">
+          <div>
+            <h3 id="despesaModalTitulo">✏️ Editar Item de Despesa</h3>
+            <p id="despesaModalSubtitulo">Plano de Trabalho 1</p>
+          </div>
+          <button type="button" class="close-modal" onclick="fecharModalDespesa()">✕</button>
+        </div>
+
+        <form id="despesaForm" action="/projetos/<%= projeto.id %>/despesas" method="POST">
+          <input type="hidden" id="despesa_numero_plano" name="numero_plano" value="<%= ultimoPlanoNum %>">
+
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label for="despesa_codigo">Código da Despesa</label>
+              <input type="text" id="despesa_codigo" name="codigo_despesa" placeholder="Ex.: 33390.39.00">
+            </div>
+
+            <div class="form-group">
+              <label for="despesa_unidade">Unidade</label>
+              <input type="text" id="despesa_unidade" name="unidade" placeholder="Ex.: Mês, Unid, Serviço">
+            </div>
+
+            <div class="form-group full" style="grid-column: 1 / -1;">
+              <label for="despesa_especificacao">Descrição / Especificação *</label>
+              <input type="text" id="despesa_especificacao" name="especificacao" required placeholder="Ex.: 1.1.1. Auxiliar administrativo">
+            </div>
+
+            <div class="form-group">
+              <label for="despesa_quantidade">Quantidade *</label>
+              <input type="number" step="1" min="0" id="despesa_quantidade" name="quantidade" required value="1">
+            </div>
+
+            <div class="form-group">
+              <label for="despesa_total_preview">Total Calculado (R$)</label>
+              <input type="text" id="despesa_total_preview" readonly style="background: #f1f5f9; font-weight: 700; color: #5c1016;" value="0,00">
+            </div>
+
+            <div class="form-group">
+              <label for="despesa_concedente">Valor Concedente (R$)</label>
+              <input type="number" step="0.01" min="0" id="despesa_concedente" name="valor_concedente" value="0.00" oninput="atualizarTotalDespesaModal()">
+            </div>
+
+            <div class="form-group">
+              <label for="despesa_proponente">Valor Proponente (R$)</label>
+              <input type="number" step="0.01" min="0" id="despesa_proponente" name="valor_proponente" value="0.00" oninput="atualizarTotalDespesaModal()">
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" onclick="fecharModalDespesa()">Cancelar</button>
+            <button type="submit" class="btn-primary">💾 Salvar Item</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <script>
+    function selecionarDocumento(el, docId) {
+      document.querySelectorAll('.doc-item-row').forEach(item => item.classList.remove('active'));
+      el.classList.add('active');
+
+      const frame = document.getElementById('pdfViewerFrame');
+      if (frame) {
+        frame.src = `/documentos/${docId}/ver`;
+      }
+    }
+
+    function abrirModalUpload() {
+      document.getElementById('uploadModal')?.classList.add('open');
+    }
+
+    function fecharModalUpload() {
+      document.getElementById('uploadModal')?.classList.remove('open');
+    }
+
+    document.getElementById('uploadDocForm')?.addEventListener('submit', () => {
+      const btn = document.getElementById('btnEnviarPdf');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Enviando PDF... Aguarde';
+      }
+    });
+
+    async function excluirDocumento(docId, titulo) {
+      if (!confirm(`Deseja realmente excluir o documento "${titulo}"?`)) return;
+
+      try {
+        const res = await fetch(`/api/documentos/${docId}`, { method: 'DELETE' });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.message || 'Erro ao excluir');
+        window.location.reload();
+      } catch (err) {
+        alert('Erro ao excluir documento: ' + err.message);
+      }
+    }
+
+    let planoAtivoAtual = <%= ultimoPlanoNum %>;
+
+    function selecionarPlanoTrabalho(numPlano) {
+      planoAtivoAtual = Number(numPlano);
+
+      document.querySelectorAll('.plano-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.planoBtn) === planoAtivoAtual);
+      });
+
+      document.querySelectorAll('.plano-painel').forEach(painel => {
+        const ativo = Number(painel.dataset.planoPainel) === planoAtivoAtual;
+        painel.style.display = ativo ? 'block' : 'none';
+        if (ativo) {
+          const contador = document.getElementById('contadorItensPlano');
+          if (contador) contador.textContent = `${painel.dataset.qtdItens} item(ns) no plano`;
+        }
+      });
+    }
+
+    const paramsUrl = new URLSearchParams(window.location.search);
+    if (paramsUrl.has('plano')) {
+      selecionarPlanoTrabalho(Number(paramsUrl.get('plano')));
+    }
+
+    function atualizarTotalDespesaModal() {
+      const conc = parseFloat(document.getElementById('despesa_concedente')?.value || 0) || 0;
+      const prop = parseFloat(document.getElementById('despesa_proponente')?.value || 0) || 0;
+      const total = conc + prop;
+      const preview = document.getElementById('despesa_total_preview');
+      if (preview) {
+        preview.value = total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+    }
+
+    function abrirModalNovaDespesa() {
+      const form = document.getElementById('despesaForm');
+      if (!form) return;
+      form.action = `/projetos/<%= projeto.id %>/despesas`;
+      document.getElementById('despesaModalTitulo').textContent = '➕ Adicionar Item de Despesa';
+      document.getElementById('despesaModalSubtitulo').textContent = `Plano de Trabalho ${planoAtivoAtual}`;
+      document.getElementById('despesa_numero_plano').value = planoAtivoAtual;
+      document.getElementById('despesa_codigo').value = '';
+      document.getElementById('despesa_especificacao').value = '';
+      document.getElementById('despesa_unidade').value = '';
+      document.getElementById('despesa_quantidade').value = '1';
+      document.getElementById('despesa_concedente').value = '0.00';
+      document.getElementById('despesa_proponente').value = '0.00';
+      atualizarTotalDespesaModal();
+      document.getElementById('despesaModal').classList.add('open');
+    }
+
+    function abrirModalEditarDespesa(btn) {
+      const form = document.getElementById('despesaForm');
+      if (!form) return;
+      const id = btn.dataset.id;
+      const plano = btn.dataset.plano;
+      form.action = `/projetos/<%= projeto.id %>/despesas/${id}/editar`;
+      document.getElementById('despesaModalTitulo').textContent = '✏️ Editar Item de Despesa';
+      document.getElementById('despesaModalSubtitulo').textContent = `Plano de Trabalho ${plano}`;
+      document.getElementById('despesa_numero_plano').value = plano;
+      document.getElementById('despesa_codigo').value = btn.dataset.codigo;
+      document.getElementById('despesa_especificacao').value = btn.dataset.especificacao;
+      document.getElementById('despesa_unidade').value = btn.dataset.unidade;
+      document.getElementById('despesa_quantidade').value = btn.dataset.quantidade;
+      document.getElementById('despesa_concedente').value = btn.dataset.concedente;
+      document.getElementById('despesa_proponente').value = btn.dataset.proponente;
+      atualizarTotalDespesaModal();
+      document.getElementById('despesaModal').classList.add('open');
+    }
+
+    function fecharModalDespesa() {
+      document.getElementById('despesaModal')?.classList.remove('open');
+    }
+
+    async function excluirDespesaPlano(despesaId, numPlano) {
+      if (!confirm(`Deseja realmente excluir este item do Plano de Trabalho ${numPlano}?`)) return;
+      try {
+        const res = await fetch(`/api/despesas/${despesaId}`, { method: 'DELETE' });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.message || 'Erro ao excluir');
+        window.location.href = `/projetos/<%= projeto.id %>?plano=${numPlano}#secao-despesas`;
+      } catch (err) {
+        alert('Erro ao excluir item: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
