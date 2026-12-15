@@ -5,13 +5,12 @@ import 'dotenv/config';
 import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
 import flash from './src/middleware/flash.js';
-import { testConnection } from './src/models/db.js';
+import pool, { testConnection } from './src/models/db.js';
 import router from './src/routes.js';
 
 const NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'development';
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || 'fdid-secret-key';
-const useSSL = process.env.DB_SSL === 'true';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,17 +18,17 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.set('trust proxy', 1); // Necessário para sessões/cookies atrás do proxy HTTPS do Render
 
-// Configuração da sessão persistente no MySQL
+// Configuração da sessão persistente usando o mesmo pool MySQL (já com SSL/TLS)
 const MySQLStore = MySQLStoreFactory(session);
-const sessionStore = new MySQLStore({
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    createDatabaseTable: true,
-    ...(useSSL && { ssl: { rejectUnauthorized: false } })
-});
+const sessionStore = new MySQLStore(
+    {
+        clearExpired: true,
+        checkExpirationInterval: 900000,
+        expiration: 60 * 60 * 1000,
+        createDatabaseTable: true
+    },
+    pool
+);
 
 app.use(session({
     key: 'fdid_session',
@@ -37,7 +36,12 @@ app.use(session({
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 60 * 60 * 1000 } // Expira após 1 hora de inatividade
+    cookie: {
+        httpOnly: true,
+        secure: NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 1000 // Expira após 1 hora de inatividade
+    }
 }));
 
 // Middleware de Flash Messages
@@ -45,6 +49,7 @@ app.use(flash);
 
 // Views e arquivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src/views'));
 
@@ -73,8 +78,11 @@ app.use((req, res, next) => {
     next(err);
 });
 
-// 500 - Tratamento global de erros
+// 500 - Tratamento global de erros (protegido contra ERR_HTTP_HEADERS_SENT)
 app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
     console.error('Erro:', err.message);
     const status = err.status || 500;
     res.status(status).render(`errors/${status === 404 ? '404' : '500'}`, {
@@ -87,7 +95,7 @@ app.use((err, req, res, next) => {
 app.listen(PORT, async () => {
     try {
         await testConnection();
-        console.log(`Servidor FDID rodando em http://127.0.0.1:${PORT}`);
+        console.log(`Servidor FDID rodando na porta ${PORT}`);
     } catch (error) {
         console.error('Falha ao conectar no MySQL:', error.message);
     }
