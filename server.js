@@ -36,11 +36,12 @@ app.use(session({
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    rolling: true, // Renova o prazo do cookie a cada requisição ativa no sistema
     cookie: {
         httpOnly: true,
         secure: NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 60 * 60 * 1000 // Expira após 1 hora de inatividade
+        maxAge: 8 * 60 * 60 * 1000 // Aumenta de 1 hora para 8 horas
     }
 }));
 
